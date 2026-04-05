@@ -1,0 +1,1 @@
+Quantum computing uses qubits which can exist in superposition states, unlike classical bits. This enables quantum computers to solve certain problems exponentially faster than classical computers. Key applications include cryptography, drug simulation, and optimization problems.

@@ -1,0 +1,1 @@
+Blockchain technology is a decentralized digital ledger that records transactions across a network of computers. It provides transparency, security, and immutability. Key applications include cryptocurrency, supply chain management, and smart contracts.

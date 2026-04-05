@@ -1,0 +1,1 @@
+Kubernetes is an open-source container orchestration platform that automates deploying, scaling, and managing containerized applications. Originally designed by Google, it is now maintained by the Cloud Native Computing Foundation.

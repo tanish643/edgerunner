@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Agent</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #0f0f0f;
+            color: #e0e0e0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header */
+        .header {
+            padding: 16px 24px;
+            border-bottom: 1px solid #2a2a2a;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #1a1a1a;
+        }
+        .header h1 {
+            font-size: 18px;
+            font-weight: 600;
+            color: #fff;
+        }
+        .header .status {
+            font-size: 12px;
+            color: #4ade80;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .header .status::before {
+            content: '';
+            width: 8px;
+            height: 8px;
+            background: #4ade80;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        /* Chat Area */
+        .chat-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .message {
+            max-width: 85%;
+            padding: 14px 18px;
+            border-radius: 12px;
+            line-height: 1.6;
+            font-size: 14px;
+            white-space: pre-wrap;
+        }
+        .message.user {
+            align-self: flex-end;
+            background: #2563eb;
+            color: #fff;
+            border-bottom-right-radius: 4px;
+        }
+        .message.assistant {
+            align-self: flex-start;
+            background: #1e1e1e;
+            border: 1px solid #2a2a2a;
+            border-bottom-left-radius: 4px;
+        }
+
+        .message .meta {
+            font-size: 11px;
+            color: #888;
+            margin-bottom: 8px;
+            display: flex;
+            gap: 12px;
+        }
+        .message .meta .route {
+            background: #2a2a2a;
+            padding: 2px 8px;
+            border-radius: 4px;
+            color: #a78bfa;
+        }
+        .message .meta .source {
+            color: #60a5fa;
+        }
+
+        .suggestions {
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid #333;
+        }
+        .suggestions h4 {
+            font-size: 11px;
+            color: #888;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .suggestion-btn {
+            display: block;
+            width: 100%;
+            text-align: left;
+            background: #252525;
+            border: 1px solid #333;
+            color: #ccc;
+            padding: 8px 12px;
+            border-radius: 8px;
+            margin-bottom: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: background 0.2s;
+        }
+        .suggestion-btn:hover {
+            background: #333;
+            color: #fff;
+        }
+
+        .thinking {
+            align-self: flex-start;
+            color: #888;
+            font-size: 14px;
+            padding: 14px 18px;
+        }
+        .thinking::after {
+            content: '...';
+            animation: dots 1.5s infinite;
+        }
+        @keyframes dots {
+            0%, 20% { content: '.'; }
+            40% { content: '..'; }
+            60%, 100% { content: '...'; }
+        }
+
+        /* Input Area */
+        .input-area {
+            padding: 16px 24px;
+            border-top: 1px solid #2a2a2a;
+            background: #1a1a1a;
+        }
+        .input-row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        #queryInput {
+            flex: 1;
+            background: #252525;
+            border: 1px solid #333;
+            color: #fff;
+            padding: 12px 16px;
+            border-radius: 10px;
+            font-size: 14px;
+            outline: none;
+            transition: border 0.2s;
+        }
+        #queryInput:focus {
+            border-color: #2563eb;
+        }
+        #queryInput::placeholder {
+            color: #666;
+        }
+
+        .btn {
+            padding: 12px 20px;
+            border-radius: 10px;
+            border: none;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+        .btn:hover { opacity: 0.85; }
+        .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        .btn-primary {
+            background: #2563eb;
+            color: #fff;
+        }
+        .btn-upload {
+            background: #252525;
+            color: #ccc;
+            border: 1px solid #333;
+            position: relative;
+            overflow: hidden;
+        }
+        .btn-upload input[type="file"] {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .upload-status {
+            font-size: 12px;
+            color: #888;
+            margin-top: 8px;
+            min-height: 18px;
+        }
+        .upload-status.success { color: #4ade80; }
+        .upload-status.error { color: #f87171; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>AI Agent</h1>
+        <div class="status">Online</div>
+    </div>
+
+    <div class="chat-area" id="chatArea">
+        <div class="message assistant">
+            Welcome! I can answer questions using your uploaded documents or general knowledge. Upload files or ask me anything.
+        </div>
+    </div>
+
+    <div class="input-area">
+        <div class="input-row">
+            <div class="btn btn-upload">
+                Upload
+                <input type="file" id="fileInput" accept=".pdf,.docx,.txt">
+            </div>
+            <input type="text" id="queryInput" placeholder="Ask anything..." autocomplete="off">
+            <button class="btn btn-primary" id="sendBtn" onclick="sendQuery()">Send</button>
+        </div>
+        <div class="upload-status" id="uploadStatus"></div>
+    </div>
+
+    <script>
+        const API = window.location.origin;
+        const chatArea = document.getElementById('chatArea');
+        const queryInput = document.getElementById('queryInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const fileInput = document.getElementById('fileInput');
+        const uploadStatus = document.getElementById('uploadStatus');
+
+        function addMessage(text, type, meta) {
+            const div = document.createElement('div');
+            div.className = `message ${type}`;
+
+            if (type === 'assistant' && meta) {
+                let metaHTML = '<div class="meta">';
+                const routeLabels = {
+                    document: 'Document Search',
+                    general: 'General Knowledge',
+                    multi_step: 'Multi-Step Analysis'
+                };
+                metaHTML += `<span class="route">${routeLabels[meta.route] || meta.route}</span>`;
+                if (meta.sources && meta.sources.length > 0) {
+                    metaHTML += `<span class="source">Sources: ${meta.sources.join(', ')}</span>`;
+                }
+                metaHTML += '</div>';
+                div.innerHTML = metaHTML + escapeHtml(text);
+
+                if (meta.suggestions && meta.suggestions.length > 0) {
+                    let sugHTML = '<div class="suggestions"><h4>Related Questions</h4>';
+                    meta.suggestions.forEach(s => {
+                        sugHTML += `<button class="suggestion-btn" onclick="askSuggestion(this)">${escapeHtml(s)}</button>`;
+                    });
+                    sugHTML += '</div>';
+                    div.innerHTML += sugHTML;
+                }
+            } else {
+                div.textContent = text;
+            }
+
+            chatArea.appendChild(div);
+            chatArea.scrollTop = chatArea.scrollHeight;
+            return div;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function showThinking() {
+            const div = document.createElement('div');
+            div.className = 'thinking';
+            div.id = 'thinking';
+            div.textContent = 'Thinking';
+            chatArea.appendChild(div);
+            chatArea.scrollTop = chatArea.scrollHeight;
+        }
+
+        function removeThinking() {
+            const el = document.getElementById('thinking');
+            if (el) el.remove();
+        }
+
+        async function sendQuery() {
+            const query = queryInput.value.trim();
+            if (!query) return;
+
+            addMessage(query, 'user');
+            queryInput.value = '';
+            sendBtn.disabled = true;
+            showThinking();
+
+            try {
+                const res = await fetch(`${API}/query`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ query })
+                });
+                const data = await res.json();
+                removeThinking();
+
+                if (data.status === 'ok') {
+                    addMessage(data.answer, 'assistant', {
+                        route: data.route,
+                        sources: data.sources,
+                        suggestions: data.suggestions
+                    });
+                } else {
+                    addMessage('Error: ' + (data.message || 'Unknown error'), 'assistant');
+                }
+            } catch (err) {
+                removeThinking();
+                addMessage('Connection error. Is the server running?', 'assistant');
+            }
+
+            sendBtn.disabled = false;
+            queryInput.focus();
+        }
+
+        function askSuggestion(btn) {
+            queryInput.value = btn.textContent;
+            sendQuery();
+        }
+
+        queryInput.addEventListener('keydown', e => {
+            if (e.key === 'Enter' && !sendBtn.disabled) sendQuery();
+        });
+
+        fileInput.addEventListener('change', async () => {
+            const file = fileInput.files[0];
+            if (!file) return;
+
+            uploadStatus.textContent = `Uploading ${file.name}...`;
+            uploadStatus.className = 'upload-status';
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                const res = await fetch(`${API}/upload`, {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await res.json();
+
+                if (data.status === 'ok') {
+                    uploadStatus.textContent = data.message;
+                    uploadStatus.className = 'upload-status success';
+                    addMessage(`Uploaded: ${data.filename} (${data.chunks} chunks ingested)`, 'assistant');
+                } else {
+                    uploadStatus.textContent = data.message;
+                    uploadStatus.className = 'upload-status error';
+                }
+            } catch (err) {
+                uploadStatus.textContent = 'Upload failed. Check server.';
+                uploadStatus.className = 'upload-status error';
+            }
+
+            fileInput.value = '';
+            setTimeout(() => { uploadStatus.textContent = ''; }, 5000);
+        });
+
+        queryInput.focus();
+    </script>
+</body>
+</html>

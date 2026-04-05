@@ -1,0 +1,29 @@
+# === Core Framework ===
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+python-multipart>=0.0.9
+pydantic>=2.0
+
+# === Document Processing ===
+PyMuPDF>=1.24.0
+python-docx>=1.1.0
+pytesseract>=0.3.10
+Pillow>=10.0.0
+
+# === Chunking ===
+langchain-text-splitters>=0.2.0
+
+# === Embeddings & Vector Store ===
+sentence-transformers>=3.0.0
+chromadb>=0.5.0
+
+# === Voice (Whisper on CUDA) ===
+faster-whisper>=1.0.0
+
+# === HTTP / Ollama Communication ===
+requests>=2.31.0
+httpx>=0.27.0
+
+# === Async Utilities ===
+aiofiles>=24.1.0
+watchdog>=4.0.0
